@@ -3,80 +3,135 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JobHunt — Job Search Tool</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<title>JobHunt — Search Engine Job Scraper</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inconsolata:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0e0e0f;
-    --surface: #18181b;
-    --border: #2a2a2e;
-    --accent: #f0e040;
-    --accent2: #40e0c8;
-    --text: #e8e8e0;
-    --muted: #6b6b75;
-    --card: #1c1c20;
+    --bg: #f5f2eb;
+    --surface: #ffffff;
+    --ink: #1a1814;
+    --muted: #8a8478;
+    --border: #ddd8ce;
+    --accent: #d44000;
+    --accent2: #1a6b3c;
+    --accent-light: #fde8dc;
+    --tag: #eae6de;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
     background: var(--bg);
-    color: var(--text);
-    font-family: 'DM Mono', monospace;
+    color: var(--ink);
+    font-family: 'Inconsolata', monospace;
     min-height: 100vh;
-    padding: 0 0 60px;
   }
 
-  /* grain overlay */
-  body::before {
+  body::after {
     content: '';
     position: fixed; inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-    pointer-events: none; z-index: 999;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000;
   }
 
   header {
-    padding: 48px 40px 32px;
-    border-bottom: 1px solid var(--border);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 0 48px;
     display: flex;
-    align-items: baseline;
-    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky; top: 0; z-index: 100;
   }
 
   .logo {
-    font-family: 'DM Serif Display', serif;
-    font-size: 2.4rem;
-    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
     letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
-  .logo-sub {
-    font-size: 0.75rem;
-    color: var(--muted);
-    letter-spacing: 0.12em;
+  .logo-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  .header-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
+    color: #6b6860;
   }
 
-  .search-panel {
-    padding: 40px 40px 0;
+  .setup-banner {
+    background: var(--accent-light);
+    border-bottom: 1px solid #f0c4aa;
+    padding: 14px 48px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.8rem;
+    color: #7a2800;
+  }
+
+  .setup-banner strong { font-weight: 500; }
+  .setup-banner a { color: var(--accent); }
+  .setup-banner.hidden { display: none; }
+
+  .search-section {
+    padding: 48px 48px 0;
     max-width: 900px;
   }
 
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    max-width: 60px;
+  }
+
+  .api-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: flex-end;
+  }
+
+  .api-row .field { flex: 1; }
+
   .search-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    gap: 12px;
+    grid-template-columns: 1.4fr 1fr 0.8fr auto;
+    gap: 10px;
     align-items: end;
   }
 
   .field {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
 
   label {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--muted);
@@ -84,265 +139,279 @@
 
   input, select {
     background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-family: 'DM Mono', monospace;
+    border: 1.5px solid var(--border);
+    color: var(--ink);
+    font-family: 'Inconsolata', monospace;
     font-size: 0.9rem;
-    padding: 12px 16px;
-    border-radius: 6px;
+    padding: 10px 14px;
+    border-radius: 4px;
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.18s;
     width: 100%;
   }
 
-  input::placeholder { color: var(--muted); }
+  input::placeholder { color: #bbb5a8; }
+  input:focus, select:focus { border-color: var(--ink); }
+  select { cursor: pointer; }
 
-  input:focus, select:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(240,224,64,0.12);
-  }
-
-  select option { background: var(--surface); }
-
-  .btn-search {
-    background: var(--accent);
-    color: #0e0e0f;
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     border: none;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.85rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    padding: 12px 28px;
-    border-radius: 6px;
+    border-radius: 4px;
     cursor: pointer;
+    transition: opacity 0.15s, transform 0.12s;
     white-space: nowrap;
-    transition: transform 0.15s, background 0.15s;
-    height: 44px;
+    padding: 10px 22px;
+    height: 42px;
   }
 
-  .btn-search:hover { background: #ffe820; transform: translateY(-1px); }
-  .btn-search:active { transform: translateY(0); }
-  .btn-search:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { background: var(--muted); cursor: not-allowed; }
 
-  .source-note {
-    margin-top: 14px;
-    font-size: 0.7rem;
+  .btn-sm {
+    background: var(--ink);
+    color: var(--bg);
+    padding: 8px 16px;
+    font-size: 0.72rem;
+    height: 36px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    border-radius: 4px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .btn-sm:hover { opacity: 0.8; }
+
+  .btn-outline {
+    background: transparent;
+    border: 1.5px solid var(--border);
     color: var(--muted);
-    padding-left: 2px;
+    font-family: 'Inconsolata', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    padding: 7px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+    height: 34px;
   }
 
-  .source-note a { color: var(--accent2); text-decoration: none; }
+  .btn-outline:hover { border-color: var(--ink); color: var(--ink); }
 
-  .results-area {
-    padding: 40px 40px 0;
+  .results-section {
+    padding: 36px 48px 60px;
     max-width: 900px;
   }
 
-  .status-bar {
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .results-meta {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 24px;
-    font-size: 0.75rem;
-    color: var(--muted);
-    letter-spacing: 0.05em;
   }
 
-  .status-dot {
-    width: 8px; height: 8px;
+  .pulse-dot {
+    width: 7px; height: 7px;
     border-radius: 50%;
-    background: var(--muted);
+    background: var(--accent2);
     flex-shrink: 0;
   }
 
-  .status-dot.loading {
+  .pulse-dot.loading {
     background: var(--accent);
-    animation: pulse 0.9s infinite;
+    animation: blink 0.7s infinite;
   }
 
-  .status-dot.success { background: var(--accent2); }
-  .status-dot.error { background: #ff6060; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
 
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
+  .results-count {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    color: var(--ink);
   }
 
-  .job-list { display: flex; flex-direction: column; gap: 12px; }
+  .export-btns { display: flex; gap: 8px; }
+
+  .job-list { display: flex; flex-direction: column; }
 
   .job-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 20px 24px;
-    cursor: pointer;
-    transition: border-color 0.2s, transform 0.15s;
-    position: relative;
-    overflow: hidden;
-    animation: fadeUp 0.3s ease both;
+    border-top: 1px solid var(--border);
+    padding: 22px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: start;
+    animation: slideIn 0.25s ease both;
   }
 
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(10px); }
+  .job-card:last-child { border-bottom: 1px solid var(--border); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: translateY(0); }
   }
 
-  .job-card::before {
-    content: '';
-    position: absolute;
-    left: 0; top: 0; bottom: 0;
-    width: 3px;
-    background: transparent;
-    transition: background 0.2s;
-  }
-
-  .job-card:hover {
-    border-color: #3a3a40;
-    transform: translateX(3px);
-  }
-
-  .job-card:hover::before { background: var(--accent); }
-
-  .job-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 8px;
-  }
+  .job-card:hover .job-title { color: var(--accent); }
 
   .job-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 1.05rem;
-    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--ink);
+    margin-bottom: 4px;
+    transition: color 0.15s;
     line-height: 1.3;
   }
 
-  .job-date {
-    font-size: 0.68rem;
-    color: var(--muted);
-    white-space: nowrap;
-    letter-spacing: 0.05em;
-    flex-shrink: 0;
-    margin-top: 3px;
-  }
-
-  .job-company {
-    font-size: 0.8rem;
-    color: var(--accent2);
-    margin-bottom: 8px;
-  }
-
-  .job-snippet {
+  .job-meta {
     font-size: 0.78rem;
     color: var(--muted);
-    line-height: 1.6;
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+  }
+
+  .job-meta-sep { color: var(--border); }
+  .job-company { color: var(--accent2); font-weight: 500; }
+
+  .job-desc {
+    font-size: 0.8rem;
+    color: #5a5650;
+    line-height: 1.65;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    margin-bottom: 10px;
   }
 
-  .job-footer {
-    margin-top: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
+  .job-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
-  .job-source {
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
+  .tag {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+    background: var(--tag);
     color: var(--muted);
-    padding: 3px 8px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    padding: 3px 9px;
+    border-radius: 2px;
   }
 
-  .job-link {
-    font-size: 0.72rem;
-    color: var(--accent);
-    text-decoration: none;
-    letter-spacing: 0.06em;
-    transition: opacity 0.15s;
-  }
+  .tag.via { background: #e8f0ec; color: var(--accent2); }
 
-  .job-link:hover { opacity: 0.7; }
+  .job-right { text-align: right; }
 
-  .empty-state {
-    text-align: center;
-    padding: 80px 20px;
+  .job-date {
+    font-size: 0.7rem;
     color: var(--muted);
+    margin-bottom: 10px;
+    white-space: nowrap;
   }
 
-  .empty-icon {
-    font-size: 3rem;
-    margin-bottom: 16px;
-    opacity: 0.4;
-  }
-
-  .empty-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 1.4rem;
-    color: var(--text);
-    margin-bottom: 8px;
-    opacity: 0.5;
-  }
-
-  .empty-sub { font-size: 0.78rem; }
-
-  .count-badge {
-    background: rgba(240,224,64,0.12);
-    color: var(--accent);
-    font-size: 0.68rem;
-    padding: 3px 10px;
-    border-radius: 20px;
-    border: 1px solid rgba(240,224,64,0.25);
-  }
-
-  .export-bar {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-    align-items: center;
-  }
-
-  .btn-export {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    font-family: 'DM Mono', monospace;
+  .job-apply {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
     font-size: 0.7rem;
     letter-spacing: 0.08em;
-    padding: 6px 14px;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    border-radius: 3px;
+    text-decoration: none;
+    transition: background 0.15s;
   }
 
-  .btn-export:hover { border-color: var(--accent2); color: var(--accent2); }
+  .job-apply:hover { background: var(--accent); }
 
-  @media (max-width: 640px) {
-    header { padding: 28px 20px 20px; }
-    .search-panel, .results-area { padding-left: 20px; padding-right: 20px; }
+  .state-box {
+    padding: 70px 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .state-icon { font-size: 2.4rem; margin-bottom: 14px; opacity: 0.5; }
+
+  .state-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .state-sub { font-size: 0.8rem; line-height: 1.6; }
+  .state-sub a { color: var(--accent); }
+
+  .skeleton { display: flex; flex-direction: column; }
+  .skel-card { border-top: 1px solid var(--border); padding: 22px 0; }
+  .skel-line {
+    height: 12px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--border) 25%, #ede9e0 50%, var(--border) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    margin-bottom: 8px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  @media (max-width: 680px) {
+    header { padding: 0 20px; }
+    .setup-banner { padding: 12px 20px; flex-direction: column; align-items: flex-start; }
+    .search-section, .results-section { padding-left: 20px; padding-right: 20px; }
     .search-grid { grid-template-columns: 1fr; }
-    .logo { font-size: 1.8rem; }
+    .job-card { grid-template-columns: 1fr; }
+    .job-right { text-align: left; display: flex; gap: 12px; align-items: center; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">JobHunt</div>
-  <div class="logo-sub">RSS-powered job search</div>
+  <div class="logo"><span class="logo-dot"></span>JobHunt</div>
+  <div class="header-tag">Search Engine Powered</div>
 </header>
 
-<div class="search-panel">
+<div class="setup-banner" id="setupBanner">
+  <strong>⚙ Setup required:</strong>
+  Get a free API key from <a href="https://serpapi.com/manage-api-key" target="_blank">serpapi.com</a> (100 free searches/month). Your key is stored only in your browser and sent directly to SerpApi.
+  <button onclick="document.getElementById('setupBanner').classList.add('hidden')" style="margin-left:auto;background:none;border:none;color:#7a2800;cursor:pointer;font-size:1.1rem;line-height:1;">✕</button>
+</div>
+
+<div class="search-section">
+  <div class="section-label">API Key</div>
+  <div class="api-row">
+    <div class="field">
+      <label>SerpApi Key</label>
+      <input type="password" id="apiKey" placeholder="Paste your SerpApi key here…" oninput="saveKey()" />
+    </div>
+    <a href="https://serpapi.com/manage-api-key" target="_blank" class="btn-sm">Get free key →</a>
+  </div>
+
+  <div class="section-label" style="margin-top:28px;">Search Jobs</div>
   <div class="search-grid">
     <div class="field">
       <label>Job Keywords</label>
-      <input type="text" id="keywords" placeholder="e.g. Python developer, UX designer…" />
+      <input type="text" id="keywords" placeholder="e.g. Frontend developer, Data analyst…" />
     </div>
     <div class="field">
       <label>Location</label>
@@ -352,253 +421,192 @@
       <label>Date Posted</label>
       <select id="dateFilter">
         <option value="">Any time</option>
-        <option value="1">Last 24 hours</option>
-        <option value="3">Last 3 days</option>
-        <option value="7">Last 7 days</option>
-        <option value="14">Last 14 days</option>
-        <option value="30">Last 30 days</option>
+        <option value="today">Today</option>
+        <option value="3days">Last 3 days</option>
+        <option value="week">Last week</option>
+        <option value="month">Last month</option>
       </select>
     </div>
-    <button class="btn-search" id="searchBtn" onclick="runSearch()">Search Jobs</button>
+    <button class="btn btn-primary" id="searchBtn" onclick="runSearch()">Search</button>
   </div>
-
-  <p class="source-note">
-    Fetches live jobs from <a href="https://www.indeed.com/rss" target="_blank">Indeed RSS</a> &amp; <a href="https://remoteok.com/remote-jobs.rss" target="_blank">RemoteOK RSS</a> via a CORS proxy.
-    Results open directly on the job board. No data is stored.
-  </p>
 </div>
 
-<div class="results-area" id="resultsArea" style="display:none">
-  <div class="status-bar">
-    <div class="status-dot" id="statusDot"></div>
-    <span id="statusText"></span>
-    <span class="count-badge" id="countBadge" style="display:none"></span>
+<div class="results-section" id="resultsSection" style="display:none">
+  <div class="results-header">
+    <div class="results-meta">
+      <div class="pulse-dot" id="pulseDot"></div>
+      <div class="results-count" id="resultsCount"></div>
+    </div>
+    <div class="export-btns" id="exportBtns" style="display:none">
+      <button class="btn-outline" onclick="exportCSV()">↓ CSV</button>
+      <button class="btn-outline" onclick="exportJSON()">↓ JSON</button>
+    </div>
   </div>
-
-  <div class="export-bar" id="exportBar" style="display:none">
-    <button class="btn-export" onclick="exportCSV()">↓ Export CSV</button>
-    <button class="btn-export" onclick="exportJSON()">↓ Export JSON</button>
-  </div>
-
-  <div class="job-list" id="jobList"></div>
+  <div id="jobList"></div>
 </div>
 
 <script>
-  let allJobs = [];
+  let jobs = [];
 
-  document.getElementById('keywords').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
-  document.getElementById('location').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
-
-  function setStatus(type, text) {
-    const dot = document.getElementById('statusDot');
-    dot.className = 'status-dot ' + type;
-    document.getElementById('statusText').textContent = text;
-  }
-
-  function parseDate(str) {
-    if (!str) return null;
-    try { return new Date(str); } catch { return null; }
-  }
-
-  function formatDate(date) {
-    if (!date) return '—';
-    const diff = Math.floor((Date.now() - date) / 86400000);
-    if (diff === 0) return 'Today';
-    if (diff === 1) return 'Yesterday';
-    if (diff < 7) return diff + 'd ago';
-    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  }
-
-  function stripHTML(html) {
-    const t = document.createElement('div');
-    t.innerHTML = html;
-    return t.textContent || '';
-  }
-
-  async function fetchFeed(url) {
-    const proxy = 'https://api.allorigins.win/raw?url=';
-    const resp = await fetch(proxy + encodeURIComponent(url));
-    if (!resp.ok) throw new Error('Feed fetch failed');
-    const text = await resp.text();
-    const parser = new DOMParser();
-    return parser.parseFromString(text, 'text/xml');
-  }
-
-  function parseIndeed(xml, keywords, location) {
-    const items = xml.querySelectorAll('item');
-    const jobs = [];
-    items.forEach(item => {
-      const title = item.querySelector('title')?.textContent || '';
-      const link  = item.querySelector('link')?.textContent
-                 || item.querySelector('link')?.nextSibling?.textContent || '';
-      const desc  = stripHTML(item.querySelector('description')?.textContent || '');
-      const pubDate = parseDate(item.querySelector('pubDate')?.textContent);
-      // extract company from description or title
-      const companyMatch = desc.match(/^([^\n-]+?)(?:\s[-–]\s|\n)/);
-      const company = companyMatch ? companyMatch[1].trim() : location || '—';
-      jobs.push({ title, company, location, link, desc, pubDate, source: 'Indeed' });
-    });
-    return jobs;
-  }
-
-  function parseRemoteOK(xml) {
-    const items = xml.querySelectorAll('item');
-    const jobs = [];
-    items.forEach(item => {
-      const title    = item.querySelector('title')?.textContent || '';
-      const link     = item.querySelector('link')?.nextSibling?.textContent
-                    || item.querySelector('link')?.textContent || '';
-      const desc     = stripHTML(item.querySelector('description')?.textContent || '');
-      const pubDate  = parseDate(item.querySelector('pubDate')?.textContent);
-      const company  = item.querySelector('company')?.textContent || '—';
-      jobs.push({ title, company, location: 'Remote', link, desc, pubDate, source: 'RemoteOK' });
-    });
-    return jobs;
-  }
-
-  function filterByDate(jobs, days) {
-    if (!days) return jobs;
-    const cutoff = Date.now() - days * 86400000;
-    return jobs.filter(j => !j.pubDate || j.pubDate.getTime() >= cutoff);
-  }
-
-  function renderJobs(jobs) {
-    const list = document.getElementById('jobList');
-    list.innerHTML = '';
-
-    if (jobs.length === 0) {
-      list.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-icon">🔍</div>
-          <div class="empty-title">No jobs found</div>
-          <div class="empty-sub">Try different keywords, location, or a wider date range</div>
-        </div>`;
-      return;
+  // restore saved key
+  try {
+    const k = localStorage.getItem('serpapi_key');
+    if (k) {
+      document.getElementById('apiKey').value = k;
+      document.getElementById('setupBanner').classList.add('hidden');
     }
+  } catch(e) {}
 
-    jobs.forEach((job, i) => {
-      const card = document.createElement('div');
-      card.className = 'job-card';
-      card.style.animationDelay = Math.min(i * 40, 400) + 'ms';
-      card.innerHTML = `
-        <div class="job-header">
-          <div class="job-title">${escHtml(job.title)}</div>
-          <div class="job-date">${formatDate(job.pubDate)}</div>
-        </div>
-        <div class="job-company">${escHtml(job.company)}</div>
-        <div class="job-snippet">${escHtml(job.desc.slice(0, 220))}</div>
-        <div class="job-footer">
-          <span class="job-source">${job.source}</span>
-          <a class="job-link" href="${escHtml(job.link)}" target="_blank" rel="noopener">View job →</a>
-        </div>`;
-      list.appendChild(card);
-    });
+  function saveKey() {
+    try { localStorage.setItem('serpapi_key', document.getElementById('apiKey').value.trim()); } catch(e) {}
+  }
+
+  ['keywords','location'].forEach(id =>
+    document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); })
+  );
+
+  function showSkeleton() {
+    document.getElementById('jobList').innerHTML = '<div class="skeleton">' +
+      Array(5).fill(`<div class="skel-card">
+        <div class="skel-line" style="width:52%;height:16px;margin-bottom:10px"></div>
+        <div class="skel-line" style="width:28%;height:10px;margin-bottom:14px"></div>
+        <div class="skel-line" style="width:88%;height:10px"></div>
+        <div class="skel-line" style="width:70%;height:10px"></div>
+      </div>`).join('') + '</div>';
   }
 
   function escHtml(s) {
-    return String(s)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
   async function runSearch() {
+    const apiKey   = document.getElementById('apiKey').value.trim();
     const keywords = document.getElementById('keywords').value.trim();
     const location = document.getElementById('location').value.trim();
-    const days     = parseInt(document.getElementById('dateFilter').value) || 0;
+    const chips    = document.getElementById('dateFilter').value;
 
-    if (!keywords) {
-      document.getElementById('keywords').focus();
-      return;
-    }
+    if (!apiKey)   { alert('Please enter your SerpApi key.'); return; }
+    if (!keywords) { document.getElementById('keywords').focus(); return; }
 
     const btn = document.getElementById('searchBtn');
-    btn.disabled = true;
-    btn.textContent = 'Searching…';
+    btn.disabled = true; btn.textContent = 'Searching…';
 
-    document.getElementById('resultsArea').style.display = 'block';
-    document.getElementById('exportBar').style.display = 'none';
-    document.getElementById('countBadge').style.display = 'none';
-    setStatus('loading', 'Fetching live job feeds…');
-    document.getElementById('jobList').innerHTML = '';
-    allJobs = [];
+    document.getElementById('resultsSection').style.display = 'block';
+    document.getElementById('exportBtns').style.display = 'none';
+    document.getElementById('pulseDot').className = 'pulse-dot loading';
+    document.getElementById('resultsCount').textContent = 'Fetching from Google Jobs…';
+    showSkeleton();
 
-    const q = encodeURIComponent(keywords + (location ? ' ' + location : ''));
-    const loc = encodeURIComponent(location || '');
+    const chipsMap = { today:'date:today', '3days':'date:3days', week:'date:week', month:'date:month' };
 
-    const indeedURL  = `https://www.indeed.com/rss?q=${q}&l=${loc}&sort=date`;
-    const remoteURL  = `https://remoteok.com/remote-${encodeURIComponent(keywords.replace(/\s+/g,'-'))}-jobs.rss`;
-
-    const results = await Promise.allSettled([
-      fetchFeed(indeedURL).then(xml => parseIndeed(xml, keywords, location)),
-      fetchFeed(remoteURL).then(xml => parseRemoteOK(xml))
-    ]);
-
-    results.forEach(r => {
-      if (r.status === 'fulfilled') allJobs.push(...r.value);
+    const params = new URLSearchParams({
+      engine: 'google_jobs',
+      q: keywords + (location ? ' ' + location : ''),
+      api_key: apiKey,
+      num: '50',
     });
+    if (location) params.set('location', location);
+    if (chipsMap[chips]) params.set('chips', chipsMap[chips]);
 
-    // deduplicate by title+company
-    const seen = new Set();
-    allJobs = allJobs.filter(j => {
-      const key = (j.title + j.company).toLowerCase().replace(/\s/g,'');
-      if (seen.has(key)) return false;
-      seen.add(key); return true;
-    });
+    try {
+      const resp = await fetch('https://serpapi.com/search.json?' + params);
+      const data = await resp.json();
 
-    // sort newest first
-    allJobs.sort((a, b) => (b.pubDate||0) - (a.pubDate||0));
+      if (data.error) throw new Error(data.error);
 
-    // apply date filter
-    const filtered = filterByDate(allJobs, days);
+      jobs = (data.jobs_results || []).map(j => ({
+        title:    j.title || '',
+        company:  j.company_name || '',
+        location: j.location || location || '',
+        via:      j.via || '',
+        desc:     j.description || '',
+        date:     (j.detected_extensions?.posted_at || '').replace(/^posted\s*/i,''),
+        salary:   j.detected_extensions?.salary || '',
+        type:     j.detected_extensions?.work_from_home ? 'Remote' : (j.detected_extensions?.schedule_type || ''),
+        link:     (j.related_links && j.related_links[0] && j.related_links[0].link) || '#',
+      }));
 
-    if (filtered.length === 0 && allJobs.length > 0) {
-      setStatus('error', 'Jobs found but none match the date filter — try a wider range');
-    } else if (filtered.length === 0) {
-      setStatus('error', 'No results — feeds may be unavailable or keywords too specific');
-    } else {
-      setStatus('success', `Found ${filtered.length} job${filtered.length !== 1 ? 's' : ''} across Indeed & RemoteOK`);
-      const badge = document.getElementById('countBadge');
-      badge.textContent = filtered.length + ' results';
-      badge.style.display = 'inline';
-      document.getElementById('exportBar').style.display = 'flex';
+      if (jobs.length === 0) {
+        showState('🔍', 'No jobs found', 'Try different keywords, a broader location, or a wider date range.');
+        document.getElementById('resultsCount').textContent = '0 results';
+      } else {
+        renderJobs(jobs);
+        document.getElementById('resultsCount').textContent = jobs.length + ' job' + (jobs.length !== 1 ? 's' : '') + ' found';
+        document.getElementById('exportBtns').style.display = 'flex';
+      }
+
+    } catch (err) {
+      showState('⚠️', 'Something went wrong', escHtml(err.message) +
+        '<br><br>Check your API key at <a href="https://serpapi.com/manage-api-key" target="_blank">serpapi.com</a>.');
+      document.getElementById('resultsCount').textContent = 'Error';
     }
 
-    renderJobs(filtered);
-    allJobs = filtered; // store filtered for export
+    document.getElementById('pulseDot').className = 'pulse-dot';
+    btn.disabled = false; btn.textContent = 'Search';
+  }
 
-    btn.disabled = false;
-    btn.textContent = 'Search Jobs';
+  function renderJobs(list) {
+    const el = document.getElementById('jobList');
+    el.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'job-list';
+
+    list.forEach((job, i) => {
+      const div = document.createElement('div');
+      div.className = 'job-card';
+      div.style.animationDelay = Math.min(i * 35, 400) + 'ms';
+
+      const tags = [
+        job.type   ? `<span class="tag">${escHtml(job.type)}</span>` : '',
+        job.salary ? `<span class="tag">${escHtml(job.salary)}</span>` : '',
+        job.via    ? `<span class="tag via">via ${escHtml(job.via)}</span>` : '',
+      ].filter(Boolean).join('');
+
+      div.innerHTML = `
+        <div>
+          <div class="job-title">${escHtml(job.title)}</div>
+          <div class="job-meta">
+            <span class="job-company">${escHtml(job.company)}</span>
+            ${job.location ? `<span class="job-meta-sep">·</span><span>${escHtml(job.location)}</span>` : ''}
+          </div>
+          ${job.desc ? `<div class="job-desc">${escHtml(job.desc)}</div>` : ''}
+          ${tags ? `<div class="job-tags">${tags}</div>` : ''}
+        </div>
+        <div class="job-right">
+          ${job.date ? `<div class="job-date">${escHtml(job.date)}</div>` : ''}
+          <a class="job-apply" href="${escHtml(job.link)}" target="_blank" rel="noopener">Apply →</a>
+        </div>`;
+      wrap.appendChild(div);
+    });
+
+    el.appendChild(wrap);
+  }
+
+  function showState(icon, title, sub) {
+    document.getElementById('jobList').innerHTML = `
+      <div class="state-box">
+        <div class="state-icon">${icon}</div>
+        <div class="state-title">${title}</div>
+        <div class="state-sub">${sub}</div>
+      </div>`;
   }
 
   function exportCSV() {
-    if (!allJobs.length) return;
-    const header = ['Title','Company','Location','Date Posted','Source','Link'];
-    const rows = allJobs.map(j => [
-      j.title, j.company, j.location,
-      j.pubDate ? j.pubDate.toISOString().split('T')[0] : '',
-      j.source, j.link
-    ]);
-    const csv = [header, ...rows]
-      .map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(','))
-      .join('\n');
-    download('jobs.csv', 'text/csv', csv);
+    if (!jobs.length) return;
+    const rows = [['Title','Company','Location','Date Posted','Type','Salary','Via','Link']];
+    jobs.forEach(j => rows.push([j.title, j.company, j.location, j.date, j.type, j.salary, j.via, j.link]));
+    dl('jobs.csv', 'text/csv', rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n'));
   }
 
   function exportJSON() {
-    if (!allJobs.length) return;
-    const data = allJobs.map(j => ({
-      title: j.title, company: j.company, location: j.location,
-      datePosted: j.pubDate ? j.pubDate.toISOString() : null,
-      source: j.source, link: j.link, snippet: j.desc.slice(0, 300)
-    }));
-    download('jobs.json', 'application/json', JSON.stringify(data, null, 2));
+    if (!jobs.length) return;
+    dl('jobs.json', 'application/json', JSON.stringify(jobs, null, 2));
   }
 
-  function download(filename, type, content) {
+  function dl(name, type, content) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([content], { type }));
-    a.download = filename;
-    a.click();
+    a.download = name; a.click();
   }
 </script>
 </body>
